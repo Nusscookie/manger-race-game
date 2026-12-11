@@ -261,6 +261,7 @@ function Ende({ z }: { z: SpielerZustand }) {
   const platz = e.plaetze[z.id];
   return (
     <Mitte>
+      {e.abgebrochen && <p className="rounded-xl bg-white/10 px-4 py-2 text-lg text-gold-200">Die Spielleitung hat das Spiel beendet.</p>}
       {z.figur && <Token figur={z.figur} groesse={6} />}
       {platz ? (
         <>

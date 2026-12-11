@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Board, type BrettFigur, type BrettZug } from '../components/Board';
 import { CountdownRing, useRestzeit } from '../components/Countdown';
 import { QrCode } from '../components/QrCode';
@@ -28,10 +28,26 @@ export function HostSpiel({ start, bots, onSchliessen }: Props) {
       .catch(() => setEintrag({ status: 'fehler' }));
   });
   const { s } = h;
+  const [abbrechenOffen, setAbbrechenOffen] = useState(false);
+  const schliessen = () => {
+    h.schliessen();
+    onSchliessen();
+  };
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden">
-      <Kopfzeile h={h} />
+      <Kopfzeile h={h} onAbbrechen={() => setAbbrechenOffen(true)} />
+      {abbrechenOffen && s.phase !== 'ende' && (
+        <AbbrechenDialog
+          lobby={s.phase === 'lobby'}
+          onErgebnis={() => {
+            setAbbrechenOffen(false);
+            h.abbrechen();
+          }}
+          onSchliessen={schliessen}
+          onZurueck={() => setAbbrechenOffen(false)}
+        />
+      )}
       {s.phase === 'lobby' && <Lobby h={h} />}
       {(s.phase === 'frage' || s.phase === 'aufloesung') && <Spielansicht h={h} />}
       {s.phase === 'ende' && (
@@ -42,12 +58,65 @@ export function HostSpiel({ start, bots, onSchliessen }: Props) {
             setEintrag(null);
             h.neueRunde();
           }}
-          onSchliessen={() => {
-            h.schliessen();
-            onSchliessen();
-          }}
+          onSchliessen={schliessen}
         />
       )}
+    </div>
+  );
+}
+
+/** Rückfrage beim Abbrechen – mit großen Knöpfen, damit am Smartboard nichts aus Versehen passiert. */
+function AbbrechenDialog({
+  lobby,
+  onErgebnis,
+  onSchliessen,
+  onZurueck,
+}: {
+  lobby: boolean;
+  onErgebnis(): void;
+  onSchliessen(): void;
+  onZurueck(): void;
+}) {
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => e.key === 'Escape' && onZurueck();
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [onZurueck]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-nacht-900/80 p-8" onClick={onZurueck}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="abbrechen-titel"
+        className="card einblenden flex w-full max-w-3xl flex-col gap-6 p-10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="abbrechen-titel" className="text-5xl font-bold text-gold-200">
+          {lobby ? 'Raum schließen?' : 'Spiel abbrechen?'}
+        </h2>
+        <p className="text-2xl text-white/85">
+          {lobby
+            ? 'Alle Handys werden abgemeldet.'
+            : 'Die laufende Frage zählt nicht mehr. Abgebrochene Spiele kommen nicht in die Schulrangliste.'}
+        </p>
+        <div className="flex flex-col gap-4">
+          {!lobby && (
+            <button className="btn-gold py-5 text-3xl" onClick={onErgebnis}>
+              Abbrechen und Ergebnis zeigen
+            </button>
+          )}
+          <button
+            className="rounded-2xl border-2 border-falsch/60 px-6 py-5 text-3xl font-semibold text-falsch hover:bg-falsch/10"
+            onClick={onSchliessen}
+          >
+            {lobby ? 'Raum schließen' : 'Abbrechen und Raum schließen'}
+          </button>
+          <button className="btn-ghost py-5 text-3xl" onClick={onZurueck} autoFocus>
+            {lobby ? 'Zurück' : 'Weiterspielen'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -56,7 +125,7 @@ function joinBasis() {
   return `${window.location.host}/join`;
 }
 
-function Kopfzeile({ h }: { h: HostSteuerung }) {
+function Kopfzeile({ h, onAbbrechen }: { h: HostSteuerung; onAbbrechen(): void }) {
   const { s } = h;
   return (
     <header className="flex shrink-0 items-center justify-between gap-6 px-8 pb-2 pt-5">
@@ -72,6 +141,14 @@ function Kopfzeile({ h }: { h: HostSteuerung }) {
             Mitmachen: <span className="font-semibold">{joinBasis()}/</span>
             <span className="font-bold tracking-widest text-gold-300">{s.code}</span>
           </span>
+        )}
+        {s.phase !== 'ende' && (
+          <button
+            className="rounded-lg border border-white/25 px-4 py-2 text-white/75 hover:border-falsch/60 hover:bg-falsch/10 hover:text-falsch"
+            onClick={onAbbrechen}
+          >
+            {s.phase === 'lobby' ? 'Raum schließen' : 'Spiel abbrechen'}
+          </button>
         )}
       </div>
     </header>
@@ -324,7 +401,7 @@ function Siegerehrung({
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center gap-6 px-8 pb-4 pt-2">
       <h2 className="einblenden mb-2 text-6xl font-bold text-gold-200">
-        {amZiel ? 'An der Krippe angekommen!' : 'Die Reise ist zu Ende'}
+        {s.abgebrochen ? 'Spiel abgebrochen' : amZiel ? 'An der Krippe angekommen!' : 'Die Reise ist zu Ende'}
       </h2>
 
       <div className="flex items-end justify-center gap-8">
@@ -364,6 +441,9 @@ function Siegerehrung({
       <div className="flex w-full max-w-6xl items-center justify-between">
         <div>
           <p className="font-serif text-2xl text-gold-200">Ein Spiel der SMV des PBG</p>
+          {s.abgebrochen && s.klasse && (
+            <p className="mt-1 text-lg text-white/85">Abgebrochene Spiele kommen nicht in die Schulrangliste.</p>
+          )}
           {eintrag && (
             <p className="mt-1 text-lg text-white/85">
               {eintrag === 'laeuft'

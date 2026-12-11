@@ -49,7 +49,7 @@ export function aufloesungMsg(s: GameState): AufloesungMsg | null {
 export function endeMsg(s: GameState): EndeMsg {
   const felder: Record<string, number> = {};
   for (const p of spielerListe(s)) felder[p.id] = p.feld;
-  return { t: 'ende', plaetze: plaetze(s), felder, anzahl: spielerListe(s).length };
+  return { t: 'ende', plaetze: plaetze(s), felder, anzahl: spielerListe(s).length, ...(s.abgebrochen ? { abgebrochen: true } : {}) };
 }
 
 /** Der Zustand, den ein (wieder) eintretender Spieler gerade sehen sollte. */

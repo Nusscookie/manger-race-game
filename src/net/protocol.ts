@@ -60,6 +60,8 @@ export interface EndeMsg {
   plaetze: Record<string, number>;
   felder: Record<string, number>;
   anzahl: number;
+  /** Die Spielleitung hat das Spiel vorzeitig beendet */
+  abgebrochen?: boolean;
 }
 
 export type AnAlle = FrageMsg | AufloesungMsg | EndeMsg | { t: 'lobby' } | { t: 'geschlossen' };

@@ -16,6 +16,7 @@ import {
   neueBotId,
   neuWuerfeln,
   restzeitMs,
+  spielAbbrechen,
   spielStarten,
   weiter,
   zurueckZurLobby,
@@ -86,6 +87,8 @@ export interface HostSteuerung {
   weiterKlick(): void;
   entfernenKlick(id: string): void;
   neueRunde(): void;
+  /** Vorzeitig zur Siegerehrung (ohne Eintrag in die Schulrangliste) */
+  abbrechen(): void;
   schliessen(): void;
 }
 
@@ -358,7 +361,23 @@ export function useHostSpiel(start: GameState, bots: number, onEnde?: (s: GameSt
       linkRef.current?.anAlle({ t: 'lobby' });
       geaendert();
     },
+    abbrechen() {
+      const s = sRef.current;
+      clear(frageTimer);
+      clear(alleDaTimer);
+      clear(weiterTimer);
+      setWeiterUm(null);
+      botsStoppen();
+      spielAbbrechen(s, Date.now());
+      if (s.phase !== 'ende') return;
+      linkRef.current?.anAlle(endeMsg(s));
+      geaendert();
+    },
     schliessen() {
+      clear(frageTimer);
+      clear(alleDaTimer);
+      clear(weiterTimer);
+      botsStoppen();
       linkRef.current?.anAlle({ t: 'geschlossen' });
       gespeichertesSpielLoeschen();
     },

@@ -261,6 +261,9 @@ Jede Frage hat:
   (eine fehlende Antwort zählt die vollen 20 Sekunden).
 - Wer später kommt, kann noch beitreten und startet in Nazareth.
 - Der Host kann Figuren in der Lobby entfernen (× neben der Figur).
+- Oben rechts kann die Spielleitung jederzeit **„Spiel abbrechen“**: entweder mit Siegerehrung
+  (aktueller Stand) oder den Raum gleich schließen. Abgebrochene Spiele kommen nicht in die
+  Schulrangliste.
 - Lädt das Smartboard versehentlich neu, kann das Spiel unter `/host` fortgesetzt werden.
   Lädt ein Handy neu, steigt es mit derselben Figur wieder ein.
 

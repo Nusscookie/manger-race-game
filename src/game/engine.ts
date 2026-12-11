@@ -75,6 +75,8 @@ export interface GameState {
   entfernt: string[];
   letzteZuege: Record<string, Zug>;
   aktualisiert: number;
+  /** Von der Spielleitung vorzeitig beendet – kommt nicht in die Schulrangliste */
+  abgebrochen?: boolean;
 }
 
 export function neuesSpiel(code: string, klasse = '', fragenMix: FragenMix = 'gemischt'): GameState {
@@ -327,6 +329,14 @@ export function spielBeenden(s: GameState, now: number): void {
   s.aktualisiert = now;
 }
 
+/** Die Spielleitung bricht ab: Siegerehrung mit dem aktuellen Stand, die laufende Frage zählt nicht. */
+export function spielAbbrechen(s: GameState, now: number): void {
+  if (s.phase !== 'frage' && s.phase !== 'aufloesung') return;
+  s.antworten = {};
+  s.abgebrochen = true;
+  spielBeenden(s, now);
+}
+
 /** Weiter nach der Auflösung: nächste Frage oder Siegerehrung. */
 export function weiter(s: GameState, now: number): void {
   if (s.phase !== 'aufloesung') return;
@@ -355,6 +365,7 @@ export function plaetze(s: GameState): Record<string, number> {
 /** Zurück in die Lobby, Spieler bleiben im Raum. */
 export function zurueckZurLobby(s: GameState, now: number): void {
   s.phase = 'lobby';
+  s.abgebrochen = false;
   s.runden = [];
   s.rundeNr = -1;
   s.antworten = {};

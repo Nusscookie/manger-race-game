@@ -14,8 +14,10 @@ import {
   neuesSpiel,
   neuWuerfeln,
   rangliste,
+  spielAbbrechen,
   spielStarten,
   weiter,
+  zurueckZurLobby,
   type Spieler,
 } from './engine';
 import { figurName } from './figuren';
@@ -148,6 +150,20 @@ describe('Spielablauf', () => {
     expect(antwortAnnehmen(s, 'p2', 'falsch', 0, 1, 2100)).toBe(false);
     expect(antwortAnnehmen(s, 'p2', 't', 0, 1, 1000 + FRAGE_MS + 5000)).toBe(false);
     expect(s.antworten.p1.ms).toBe(1000);
+  });
+
+  it('Abbrechen: Siegerehrung mit aktuellem Stand, laufende Frage zählt nicht', () => {
+    const s = neuesSpiel('ABCD');
+    beitreten(s, 'p1', 't', 0);
+    spielStarten(s, 0);
+    s.spieler.p1.feld = 7;
+    antwortAnnehmen(s, 'p1', 't', 0, gezeigteFrage(s)!.richtig, 100);
+    spielAbbrechen(s, 200);
+    expect(s.phase).toBe('ende');
+    expect(s.abgebrochen).toBe(true);
+    expect(s.spieler.p1.feld).toBe(7);
+    zurueckZurLobby(s, 300);
+    expect(s.abgebrochen).toBe(false);
   });
 
   it('Spiel endet, sobald jemand die Krippe erreicht', () => {
