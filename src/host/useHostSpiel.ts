@@ -55,7 +55,7 @@ export function gespeichertesSpielLoeschen() {
 
 /** Fragetexte der letzten Spiele auf diesem Gerät – damit beim nächsten Spiel andere drankommen. */
 const ZULETZT_SPEICHER = 'krippe-zuletzt-v1';
-const ZULETZT_MAX = 70;
+const ZULETZT_MAX = 100;
 
 function zuletztGespielt(): string[] {
   const l = loadJSON<string[]>(ZULETZT_SPEICHER);

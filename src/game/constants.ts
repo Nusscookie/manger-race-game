@@ -4,7 +4,7 @@ export const FRAGE_MS = 20_000;
 export const SCHNELL_MS = Math.round(FRAGE_MS / 3);
 /** Kleiner Puffer für Antworten, die genau beim Ablauf unterwegs sind */
 export const KULANZ_MS = 400;
-export const MAX_FRAGEN = 12;
+export const MAX_FRAGEN = 30;
 export const MAX_SPIELER = 35;
 export const PUNKTE_RICHTIG = 2;
 export const PUNKTE_SCHNELL = 3;

@@ -9,7 +9,7 @@ create table if not exists public.klassenwertung (
   klasse text not null check (char_length(klasse) between 1 and 12),
   quote smallint not null check (quote between 0 and 100),
   figuren smallint not null check (figuren between 1 and 35),
-  fragen smallint not null check (fragen between 1 and 12)
+  fragen smallint not null check (fragen between 1 and 50)
 );
 
 -- Row Level Security: jeder darf lesen und eintragen, aber nichts ändern oder löschen.

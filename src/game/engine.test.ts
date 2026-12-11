@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BIBEL_FRAGEN, FRAGEN, istBibelFrage } from '../data/fragen';
 import { WELT_FRAGEN } from '../data/fragenWelt';
-import { FRAGE_MS, MAX_SPIELER, SCHNELL_MS, ZIEL_FELD } from './constants';
+import { FRAGE_MS, MAX_FRAGEN, MAX_SPIELER, SCHNELL_MS, ZIEL_FELD } from './constants';
 import {
   antwortAnnehmen,
   beitreten,
@@ -58,10 +58,10 @@ describe('Fragen', () => {
 describe('Fragenauswahl', () => {
   it('gemischt: Bibel und Welt wechseln sich ab', () => {
     const runden = mischeRunden('gemischt');
-    expect(runden).toHaveLength(12);
+    expect(runden).toHaveLength(MAX_FRAGEN);
     const bibel = runden.map((r) => istBibelFrage(r.frageIndex));
     for (let i = 1; i < bibel.length; i++) expect(bibel[i]).not.toBe(bibel[i - 1]);
-    expect(new Set(runden.map((r) => r.frageIndex)).size).toBe(12);
+    expect(new Set(runden.map((r) => r.frageIndex)).size).toBe(MAX_FRAGEN);
   });
 
   it('nur Bibel bzw. nur Welt', () => {
@@ -71,11 +71,11 @@ describe('Fragenauswahl', () => {
 
   it('vermeidet zuletzt gespielte Fragen, solange genug andere da sind', () => {
     const zuletzt = BIBEL_FRAGEN.slice(0, 28).map((f) => f.frage);
-    const runden = mischeRunden('bibel', zuletzt);
+    const runden = mischeRunden('bibel', zuletzt, 12);
     expect(runden.every((r) => !zuletzt.includes(FRAGEN[r.frageIndex].frage))).toBe(true);
     // reicht der Rest nicht, kommen die am längsten zurückliegenden zuerst wieder
     const fast = BIBEL_FRAGEN.slice(0, 35).map((f) => f.frage);
-    const r2 = mischeRunden('bibel', fast).map((r) => FRAGEN[r.frageIndex].frage);
+    const r2 = mischeRunden('bibel', fast, 12).map((r) => FRAGEN[r.frageIndex].frage);
     expect(r2.filter((f) => fast.includes(f)).sort()).toEqual(fast.slice(0, 7).sort());
   });
 });
@@ -164,7 +164,7 @@ describe('Spielablauf', () => {
     expect(s.phase).toBe('ende');
   });
 
-  it('Spiel endet nach höchstens 12 Fragen', () => {
+  it(`Spiel endet nach höchstens ${MAX_FRAGEN} Fragen`, () => {
     const s = neuesSpiel('ABCD');
     beitreten(s, 'p1', 't', 0);
     spielStarten(s, 0);
@@ -174,7 +174,7 @@ describe('Spielablauf', () => {
       frageAuswerten(s, fragen * 1000);
       weiter(s, fragen * 1000 + 1);
     }
-    expect(fragen).toBe(12);
+    expect(fragen).toBe(MAX_FRAGEN);
   });
 
   it('Gleichstand: kürzere Gesamtzeit gewinnt', () => {

@@ -10,7 +10,8 @@ richtigen Antwort auf einem Spielbrett von Nazareth Richtung Krippe in Bethlehem
 
 - **Kein Login, keine Namen, keine personenbezogenen Daten.** Jede Figur bekommt automatisch einen
   Namen wie „Hirte 7“ oder „Engel 12“.
-- **Eine Runde dauert 5–7 Minuten** (höchstens 12 Fragen à 20 Sekunden).
+- **Eine Runde dauert meist 5–7 Minuten:** Sobald jemand die Krippe erreicht (meist nach 8–10 Fragen),
+  ist Schluss – spätestens nach 30 Fragen à 20 Sekunden.
 - **Läuft im Browser** – am Smartboard und auf (auch älteren) Handys, über WLAN oder mobile Daten.
 
 ---
@@ -106,6 +107,10 @@ Steht dort nichts dergleichen, ist nichts zu tun.
 2. Den kompletten Inhalt der Datei [`supabase/klassenwertung.sql`](supabase/klassenwertung.sql)
    hineinkopieren.
 3. **Run** klicken. Es sollte „Success. No rows returned“ erscheinen.
+
+Wurde die Tabelle schon vor der Umstellung auf 30 Fragen angelegt (vor dem 11.12.2026), einmal
+zusätzlich [`supabase/fragen-bis-30.sql`](supabase/fragen-bis-30.sql) ausführen – sonst lehnt die
+Datenbank Ergebnisse von Spielen mit mehr als 12 Fragen ab.
 
 Damit gibt es eine Tabelle `klassenwertung`, in die das Spiel nach jedem **Klassenspiel** Klasse +
 Anteil richtiger Antworten einträgt (ein **Freies Spiel** wird nie eingetragen). Dank *Row Level
@@ -332,7 +337,7 @@ Jede Frage hat:
   Fragen **und** Antworten jedes Mal zufällig gemischt.
 - Beim Erstellen des Raums wählt man **Gemischt** (Standard: Bibel- und Weltfragen immer
   abwechselnd, also 50:50), **Weihnachtsgeschichte** oder **Weihnachten weltweit**.
-- Pro Spiel werden höchstens 12 Fragen gezogen. Das Smartboard merkt sich, welche Fragen zuletzt
+- Pro Spiel werden höchstens 30 Fragen gezogen. Das Smartboard merkt sich, welche Fragen zuletzt
   dran waren, und nimmt beim nächsten Spiel bevorzugt andere.
 - Neue Fragen einfach in eine der beiden Dateien schreiben – mehr Fragen sind kein Problem.
 - Fragen mit dem Kommentar `// PRÜFEN` bitte vor dem Einsatz kontrollieren.
@@ -352,7 +357,7 @@ Jede Frage hat:
   - Engel *Ein Engel erscheint:* 1 Feld vor
   - Haus *Die Herberge ist voll:* 2 Felder zurück
   - Liste *Volkszählung – alle stehen Schlange:* in der nächsten Runde kein Schnelligkeitsbonus
-- Sobald jemand die Krippe erreicht, endet das Spiel nach dieser Frage – sonst nach 12 Fragen.
+- Sobald jemand die Krippe erreicht, endet das Spiel nach dieser Frage – sonst nach 30 Fragen.
 - Sieger ist, wer am weitesten gekommen ist; bei Gleichstand gewinnt die kürzere Gesamtantwortzeit
   (eine fehlende Antwort zählt die vollen 20 Sekunden).
 - Wer später kommt, kann noch beitreten und startet in Nazareth.
