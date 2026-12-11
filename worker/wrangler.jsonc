@@ -6,8 +6,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2025-10-01",
   "durable_objects": {
-    "bindings": [{ "name": "RAUM", "class_name": "Raum" }]
+    "bindings": [
+      { "name": "RAUM", "class_name": "Raum" },
+      { "name": "RANGLISTE", "class_name": "Rangliste" }
+    ]
   },
   // Im kostenlosen Tarif sind nur Durable Objects mit SQLite-Speicher erlaubt.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raum"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Raum"] },
+    { "tag": "v2", "new_sqlite_classes": ["Rangliste"] }
+  ]
 }

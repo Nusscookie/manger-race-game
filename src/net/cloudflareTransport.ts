@@ -1,8 +1,8 @@
 /**
  * Echtzeit über den eigenen Raum-Server auf Cloudflare (Ordner `worker/`).
  *
- * Jeder Raum hat dort ein eigenes Durable Object, deshalb gibt es – anders als beim kostenlosen
- * Supabase-Tarif – keine gemeinsame Obergrenze an gleichzeitigen Verbindungen.
+ * Jeder Raum hat dort ein eigenes Durable Object, deshalb gibt es keine gemeinsame Obergrenze an
+ * gleichzeitigen Verbindungen.
  *
  * Eine WebSocket-Verbindung pro Gerät:
  *   Host:    …/raum/ABCD?rolle=host&schluessel=…   (Schlüssel bleibt im Browser gespeichert)

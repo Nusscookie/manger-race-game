@@ -31,7 +31,7 @@ export default function RanglistePage() {
       {zeilen === 'laden' && <p className="text-center text-xl">Lade …</p>}
       {zeilen === 'fehler' && <p className="text-center text-xl text-falsch">Die Rangliste konnte gerade nicht geladen werden.</p>}
       {zeilen === null && (
-        <p className="card p-6 text-center text-lg">Die Schulrangliste ist verfügbar, sobald Supabase eingerichtet ist (siehe README).</p>
+        <p className="card p-6 text-center text-lg">Im lokalen Testmodus gibt es keine Schulrangliste.</p>
       )}
       {Array.isArray(zeilen) && zeilen.length === 0 && (
         <p className="card p-6 text-center text-lg">Noch keine Ergebnisse. Gebt beim Erstellen des Raums eure Klasse an!</p>
@@ -58,6 +58,9 @@ export default function RanglistePage() {
           Zur Startseite
         </button>
         <p className="font-serif text-lg text-gold-200/90">Ein Spiel der SMV des PBG</p>
+        <button className="text-sm text-white/40 underline-offset-4 hover:text-white/70 hover:underline" onClick={() => navigate('/rangliste/verwalten')}>
+          Rangliste verwalten (SMV)
+        </button>
       </div>
     </main>
   );

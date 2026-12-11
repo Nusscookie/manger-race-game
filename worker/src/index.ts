@@ -11,11 +11,19 @@
  *
  * Dank der „WebSocket Hibernation“ schläft das Objekt zwischen Nachrichten und kostet dann nichts.
  * Kostenloser Tarif: 100.000 Anfragen pro Tag; ankommende WebSocket-Nachrichten zählen nur 1/20.
+ *
+ * Außerdem liegt hier die Schulrangliste (siehe rangliste.ts).
  */
 import { DurableObject } from 'cloudflare:workers';
+import { eintragPruefen, Rangliste } from './rangliste';
+
+export { Rangliste };
 
 export interface Env {
   RAUM: DurableObjectNamespace<Raum>;
+  RANGLISTE: DurableObjectNamespace<Rangliste>;
+  /** Passwort zum Löschen der Rangliste – als Secret gesetzt: npx wrangler secret put RANGLISTE_PASSWORT */
+  RANGLISTE_PASSWORT?: string;
 }
 
 /** Gleiche Regeln wie im Spiel: 4 Großbuchstaben (ohne I und O). */
@@ -42,10 +50,64 @@ function text(body: string, status = 200): Response {
   return new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }
 
+/** Die Spielseite liegt auf Netlify, also auf einer anderen Adresse → CORS erlauben (ohne Cookies). */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+function json(daten: unknown, status = 200): Response {
+  return new Response(JSON.stringify(daten), {
+    status,
+    headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+async function body(req: Request): Promise<unknown> {
+  if (Number(req.headers.get('content-length') ?? '0') > 4_000) return null;
+  try {
+    return await req.json();
+  } catch {
+    return null;
+  }
+}
+
+/** IP-Adresse nur gehasht und gekürzt speichern (für die Missbrauchsbremse, wird nach einem Tag geleert). */
+async function ipKennung(req: Request): Promise<string> {
+  const ip = req.headers.get('CF-Connecting-IP') ?? '';
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`krippe-rangliste:${ip}`));
+  return [...new Uint8Array(hash).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function ranglisteAnfrage(req: Request, env: Env, pfad: string): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const rl = env.RANGLISTE.get(env.RANGLISTE.idFromName('schule'));
+
+  if (pfad === '/rangliste' && req.method === 'GET') return json(await rl.laden());
+
+  if (pfad === '/rangliste' && req.method === 'POST') {
+    const e = eintragPruefen(await body(req));
+    if (!e) return json({ fehler: 'Ungültiger Eintrag' }, 400);
+    const a = await rl.eintragen(e, await ipKennung(req));
+    return a.ok ? json({ ok: true }, 201) : json({ fehler: a.fehler }, a.status);
+  }
+
+  if ((pfad === '/rangliste/pruefen' || pfad === '/rangliste/loeschen') && req.method === 'POST') {
+    const b = ((await body(req)) ?? {}) as { passwort?: unknown; klasse?: unknown };
+    const a = pfad === '/rangliste/pruefen' ? await rl.pruefen(b.passwort) : await rl.loeschen(b.passwort, b.klasse);
+    return a.ok ? json(a) : json({ fehler: a.fehler }, a.status);
+  }
+
+  return json({ fehler: 'Nicht gefunden' }, 404);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/') return text('Der Weg zur Krippe – Raum-Server läuft.');
+    if (url.pathname === '/rangliste' || url.pathname.startsWith('/rangliste/')) return ranglisteAnfrage(req, env, url.pathname);
 
     const treffer = url.pathname.match(/^\/raum\/([A-Z]{4})$/);
     if (!treffer || !CODE_RE.test(treffer[1])) return text('Nicht gefunden', 404);

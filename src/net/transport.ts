@@ -1,8 +1,7 @@
 import type { AnAlle, AnHost, AnSpieler, VerbindungsStatus } from './protocol';
 import { cloudflareTransport } from './cloudflareTransport';
 import { lokalTransport } from './lokalTransport';
-import { supabaseTransport } from './supabaseTransport';
-import { getSupabase } from '../lib/supabase';
+import { serverUrl } from '../lib/server';
 
 export interface HostVerbindung {
   anAlle(msg: AnAlle): void;
@@ -16,7 +15,7 @@ export interface SpielerVerbindung {
 }
 
 export interface Transport {
-  modus: 'cloudflare' | 'supabase' | 'lokal';
+  modus: 'cloudflare' | 'lokal';
   hostOeffnen(
     code: string,
     onMsg: (msg: AnHost) => void,
@@ -34,24 +33,13 @@ export interface Transport {
 let instanz: Transport | null = null;
 
 /**
- * Welche Verbindung das Spiel nutzt:
- * 1. `?lokal` in der Adresse → lokaler Testmodus (nur Tabs im selben Browser)
- * 2. `VITE_ECHTZEIT=supabase` → Supabase (Rückfall-Schalter, falls Cloudflare Probleme macht)
- * 3. `VITE_CLOUDFLARE_URL` gesetzt → eigener Raum-Server auf Cloudflare (keine Verbindungs-Obergrenze)
- * 4. Supabase-Daten gesetzt → Supabase Realtime
- * 5. sonst lokaler Testmodus
+ * Eigener Raum-Server auf Cloudflare, wenn VITE_CLOUDFLARE_URL gesetzt ist –
+ * sonst (oder mit `?lokal` in der Adresse) lokaler Testmodus: nur Tabs im selben Browser.
  */
 export function getTransport(): Transport {
   if (instanz) return instanz;
   const lokalErzwungen = new URLSearchParams(window.location.search).has('lokal');
-  const cloudflareUrl = (import.meta.env.VITE_CLOUDFLARE_URL as string | undefined)?.trim();
-  const supabaseErzwungen = (import.meta.env.VITE_ECHTZEIT as string | undefined)?.trim().toLowerCase() === 'supabase';
-  const client = getSupabase();
-
-  if (lokalErzwungen) instanz = lokalTransport();
-  else if (supabaseErzwungen && client) instanz = supabaseTransport(client);
-  else if (cloudflareUrl) instanz = cloudflareTransport(cloudflareUrl);
-  else if (client) instanz = supabaseTransport(client);
-  else instanz = lokalTransport();
+  const url = serverUrl();
+  instanz = url && !lokalErzwungen ? cloudflareTransport(url) : lokalTransport();
   return instanz;
 }

@@ -120,9 +120,7 @@ export default function HostPage() {
         </button>
         {bots > 0 && <p className="text-xl text-gold-200">Testmodus: {bots} simulierte Spieler treten bei.</p>}
         {getTransport().modus !== 'lokal' && (
-          <p className="text-lg text-white/50">
-            Verbindung über {getTransport().modus === 'cloudflare' ? 'Cloudflare' : 'Supabase'}
-          </p>
+          <p className="text-lg text-white/50">Verbindung über Cloudflare</p>
         )}
         {getTransport().modus === 'lokal' && (
           <p className="text-xl text-gold-200">

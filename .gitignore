@@ -9,3 +9,4 @@ dist
 
 # Cloudflare (lokaler Speicher von wrangler dev)
 .wrangler
+.dev.vars

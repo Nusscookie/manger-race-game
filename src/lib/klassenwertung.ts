@@ -1,13 +1,6 @@
+/** Schulrangliste – gespeichert auf dem eigenen Cloudflare-Server (worker/src/rangliste.ts). */
 import { richtigQuote, spielerListe, type GameState } from '../game/engine';
-import { getSupabase } from './supabase';
-
-export interface KlassenEintrag {
-  klasse: string;
-  quote: number;
-  figuren: number;
-  fragen: number;
-  erstellt: string;
-}
+import { serverHttpUrl } from './server';
 
 /** „ 9 B “ → „9b“, damit dieselbe Klasse nicht doppelt auftaucht. */
 export function klasseNormalisieren(k: string): string {
@@ -23,24 +16,31 @@ export type EintragErgebnis =
 export async function ergebnisEintragen(s: GameState): Promise<EintragErgebnis> {
   const klasse = klasseNormalisieren(s.klasse);
   if (!klasse) return { status: 'uebersprungen', grund: 'Keine Klasse angegeben.' };
-  const sb = getSupabase();
-  if (!sb) return { status: 'uebersprungen', grund: 'Supabase ist nicht eingerichtet.' };
+  const basis = serverHttpUrl();
+  if (!basis) return { status: 'uebersprungen', grund: 'Im lokalen Testmodus gibt es keine Rangliste.' };
   const echte = spielerListe(s).filter((p) => !p.bot);
   if (echte.length === 0) return { status: 'uebersprungen', grund: 'Im Testmodus mit Bots wird nichts eingetragen.' };
   const fragen = s.rundeNr + 1;
   if (fragen < 3) return { status: 'uebersprungen', grund: 'Zu wenige Fragen gespielt.' };
   const quote = richtigQuote(s);
-  const { error } = await sb.from('klassenwertung').insert({
-    klasse,
-    quote,
-    figuren: Math.min(35, spielerListe(s).length),
-    fragen,
-  });
-  if (error) {
-    console.warn('Eintrag in die Rangliste fehlgeschlagen', error);
-    return { status: 'fehler' };
+  const eintrag = { klasse, quote, figuren: Math.min(35, spielerListe(s).length), fragen };
+
+  for (let versuch = 0; versuch < 3; versuch++) {
+    try {
+      const res = await fetch(`${basis}/rangliste`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(eintrag),
+      });
+      if (res.ok) return { status: 'eingetragen', quote };
+      if (res.status < 500) break; // ungültig oder zu viele – Wiederholen hilft nicht
+    } catch {
+      /* Netz weg – gleich noch einmal */
+    }
+    await new Promise((r) => setTimeout(r, 1500 * (versuch + 1)));
   }
-  return { status: 'eingetragen', quote };
+  console.warn('Eintrag in die Rangliste fehlgeschlagen');
+  return { status: 'fehler' };
 }
 
 export interface RanglistenZeile {
@@ -49,24 +49,33 @@ export interface RanglistenZeile {
   spiele: number;
 }
 
-/** Lädt die Einträge der letzten 120 Tage und nimmt pro Klasse das beste Ergebnis. */
+/** Bestes Ergebnis jeder Klasse der letzten 120 Tage (null im lokalen Testmodus). */
 export async function ranglisteLaden(): Promise<RanglistenZeile[] | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const seit = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
-  const { data, error } = await sb
-    .from('klassenwertung')
-    .select('klasse, quote, figuren, fragen, erstellt')
-    .gte('erstellt', seit)
-    .order('erstellt', { ascending: false })
-    .limit(1000);
-  if (error || !data) throw error ?? new Error('Keine Daten');
-  const proKlasse = new Map<string, RanglistenZeile>();
-  for (const e of data as KlassenEintrag[]) {
-    const z = proKlasse.get(e.klasse) ?? { klasse: e.klasse, besteQuote: 0, spiele: 0 };
-    z.besteQuote = Math.max(z.besteQuote, e.quote);
-    z.spiele += 1;
-    proKlasse.set(e.klasse, z);
-  }
-  return [...proKlasse.values()].sort((a, b) => b.besteQuote - a.besteQuote || a.klasse.localeCompare(b.klasse, 'de', { numeric: true }));
+  const basis = serverHttpUrl();
+  if (!basis) return null;
+  const res = await fetch(`${basis}/rangliste`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const zeilen = (await res.json()) as RanglistenZeile[];
+  return zeilen.sort((a, b) => b.besteQuote - a.besteQuote || a.klasse.localeCompare(b.klasse, 'de', { numeric: true }));
 }
+
+export type VerwaltenAntwort = { ok: true; geloescht?: number } | { ok: false; fehler: string };
+
+async function verwalten(pfad: 'pruefen' | 'loeschen', daten: { passwort: string; klasse?: string }): Promise<VerwaltenAntwort> {
+  const basis = serverHttpUrl();
+  if (!basis) return { ok: false, fehler: 'Im lokalen Testmodus gibt es keine Rangliste.' };
+  try {
+    const res = await fetch(`${basis}/rangliste/${pfad}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(daten),
+    });
+    const j = (await res.json().catch(() => ({}))) as { fehler?: string; geloescht?: number };
+    return res.ok ? { ok: true, geloescht: j.geloescht } : { ok: false, fehler: j.fehler ?? `Fehler ${res.status}` };
+  } catch {
+    return { ok: false, fehler: 'Keine Verbindung zum Server.' };
+  }
+}
+
+export const passwortPruefen = (passwort: string) => verwalten('pruefen', { passwort });
+export const ranglisteLoeschen = (passwort: string, klasse?: string) => verwalten('loeschen', { passwort, klasse });

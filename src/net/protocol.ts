@@ -1,7 +1,7 @@
 /**
  * Nachrichten zwischen Spielleitung (Host) und Spielern.
  *
- * Sparsam gebaut, damit viele Klassen gleichzeitig in den kostenlosen Supabase-Tarif passen:
+ * Sparsam gebaut, damit viele Klassen gleichzeitig in den kostenlosen Cloudflare-Tarif passen:
  * - Spieler → Host: nur an den Host-Kanal (andere Spieler bekommen das nicht mit).
  * - Host → alle: nur bei Phasenwechseln (Frage, Auflösung, Ende), kein Sekundentakt.
  * - Host → einzelner Spieler: über einen persönlichen Kanal (Willkommen, Bestätigung).
