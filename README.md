@@ -10,8 +10,8 @@ in Bethlehem.
 
 - **Kein Login, keine Namen, keine personenbezogenen Daten.** Jede Figur bekommt automatisch einen
   Namen wie „Hirte 7“ oder „Engel 12“.
-- **Eine Runde dauert meist 4–8 Minuten:** Sobald jemand die Krippe erreicht, ist Schluss –
-  spätestens nach 30 Fragen à 20 Sekunden (siehe [Spielregeln](#8-spielregeln)).
+- **Eine Runde dauert meist 7–10 Minuten:** Sobald jemand die Krippe erreicht, ist Schluss –
+  spätestens nach 25 Fragen, also nach etwa 12 Minuten (siehe [Spielregeln](#8-spielregeln)).
 - **Läuft im Browser** – am Smartboard und auf (auch älteren) Handys, über WLAN oder mobile Daten.
 - **Kostenlos:** Die Seite liegt bei Netlify, Echtzeit und Schulrangliste laufen über einen kleinen
   eigenen Server bei Cloudflare (beides im Gratis-Tarif).
@@ -236,7 +236,7 @@ Jede Frage hat:
   Fragen **und** Antworten jedes Mal zufällig gemischt.
 - Beim Erstellen des Raums wählt man **Gemischt** (Standard: Bibel- und Weltfragen immer
   abwechselnd, also 50:50), **Weihnachtsgeschichte** oder **Weihnachten weltweit**.
-- Pro Spiel werden höchstens 30 Fragen gezogen. Das Smartboard merkt sich, welche Fragen zuletzt
+- Pro Spiel werden höchstens 25 Fragen gezogen. Das Smartboard merkt sich, welche Fragen zuletzt
   dran waren, und nimmt beim nächsten Spiel bevorzugt andere.
 - Neue Fragen einfach in eine der beiden Dateien schreiben – mehr Fragen sind kein Problem.
 - Fragen mit dem Kommentar `// PRÜFEN` bitte vor dem Einsatz kontrollieren.
@@ -247,8 +247,8 @@ Jede Frage hat:
 
 ## 8. Spielregeln
 
-- 20 Felder von Nazareth (Start) über Wüste, Hügel bei Bethlehem, Hirtenfeld und Herberge bis zur
-  Krippe (Feld 20).
+- 35 Felder von Nazareth (Start) über Wüste, Hügel bei Bethlehem, Hirtenfeld und Herberge bis zur
+  Krippe (Feld 35).
 - 20 Sekunden pro Frage. **Richtig: +2 Felder. Richtig und schnell** (in den ersten ~7 Sekunden):
   **+3 Felder.** Falsch oder keine Antwort: 0. Haben alle geantwortet, geht es sofort weiter.
 - Ereignisfelder (wirken nur, wenn man nach einem Zug darauf landet, ohne Kettenreaktion):
@@ -256,7 +256,7 @@ Jede Frage hat:
   - Engel *Ein Engel erscheint:* 1 Feld vor
   - Haus *Die Herberge ist voll:* 2 Felder zurück
   - Liste *Volkszählung – alle stehen Schlange:* in der nächsten Runde kein Schnelligkeitsbonus
-- Sobald jemand die Krippe erreicht, endet das Spiel nach dieser Frage – sonst nach 30 Fragen.
+- Sobald jemand die Krippe erreicht, endet das Spiel nach dieser Frage – sonst nach 25 Fragen.
 - Sieger ist, wer am weitesten gekommen ist; bei Gleichstand gewinnt die kürzere Gesamtantwortzeit
   (eine fehlende Antwort zählt die vollen 20 Sekunden).
 - Wer später kommt, kann noch beitreten und startet in Nazareth.
@@ -264,15 +264,17 @@ Jede Frage hat:
 - Lädt das Smartboard versehentlich neu, kann das Spiel unter `/host` fortgesetzt werden.
   Lädt ein Handy neu, steigt es mit derselben Figur wieder ein.
 
-**Wie lange dauert ein Spiel?** Weil das Spiel endet, sobald die *erste* Figur ankommt, hängt die
+**Wie lange dauert ein Spiel?** Das Spiel endet, sobald die *erste* Figur ankommt, deshalb hängt die
 Dauer davon ab, wie gut die Klasse ist. Simulation mit je 1.000 Spielen (eine Frage dauert mit
 Auflösung etwa 30 Sekunden):
 
 | Klasse | 8 Gruppen-Handys | 30 Einzel-Handys |
 |---|---|---|
-| stark (80 % richtig) | 8 Fragen · ca. 4 Min. | 7 Fragen · ca. 3,5 Min. |
-| mittel (65 % richtig) | 10 Fragen · ca. 5 Min. | 9 Fragen · ca. 4,5 Min. |
-| schwach (45 % richtig) | 15 Fragen · ca. 7,5 Min. (bis 10 Min.) | 13 Fragen · ca. 6,5 Min. |
+| stark (80 % richtig) | 15 Fragen · ca. 7 Min. | 14 Fragen · ca. 7 Min. |
+| mittel (65 % richtig) | 18 Fragen · ca. 8,5 Min. (bis 10) | 16 Fragen · ca. 8 Min. (bis 9) |
+| schwach (45 % richtig) | 24–25 Fragen · ca. 12 Min. | 21 Fragen · ca. 11 Min. (bis 12) |
+
+Schwache Klassen stoßen oft an die Grenze von 25 Fragen – dann gewinnt, wer am weitesten gekommen ist.
 
 ---
 

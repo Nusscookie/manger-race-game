@@ -88,7 +88,7 @@ describe('Züge', () => {
 
   it('richtig: +2, richtig und schnell: +3', () => {
     expect(berechneZug(spielerMitFeld(0), { index: 1, ms: SCHNELL_MS + 1 }, 1).nach).toBe(2);
-    // Feld 3 ist kein Ereignisfeld
+    // Feld 3 ist die Volkszählung – sie bewegt niemanden
     expect(berechneZug(spielerMitFeld(0), { index: 1, ms: SCHNELL_MS }, 1).nach).toBe(3);
   });
 
@@ -99,19 +99,19 @@ describe('Züge', () => {
   });
 
   it('Ereignisfelder: Engel +1, Stern +2, Herberge -2, ohne Kettenreaktion', () => {
-    expect(berechneZug(spielerMitFeld(3), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 5, ereignis: 'engel', nach: 6 });
-    expect(berechneZug(spielerMitFeld(6), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 8, ereignis: 'stern', nach: 10 });
-    expect(berechneZug(spielerMitFeld(15), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 17, ereignis: 'herberge', nach: 15 });
-    // 12 → 14 (Engel) → 15: kein weiteres Ereignis auf 15
-    expect(berechneZug(spielerMitFeld(12), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 14, nach: 15 });
+    expect(berechneZug(spielerMitFeld(4), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 6, ereignis: 'engel', nach: 7 });
+    expect(berechneZug(spielerMitFeld(7), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 9, ereignis: 'stern', nach: 11 });
+    expect(berechneZug(spielerMitFeld(25), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 27, ereignis: 'herberge', nach: 25 });
+    // 28 → 30 (Stern) → 32: keine Kettenreaktion, obwohl 32 eine Herberge ist
+    expect(berechneZug(spielerMitFeld(28), { index: 0, ms: 9000 }, 0)).toMatchObject({ landung: 30, ereignis: 'stern', nach: 32 });
   });
 
   it('nicht über die Krippe hinaus', () => {
-    expect(berechneZug(spielerMitFeld(19), { index: 0, ms: 100 }, 0).nach).toBe(ZIEL_FELD);
+    expect(berechneZug(spielerMitFeld(ZIEL_FELD - 1), { index: 0, ms: 100 }, 0).nach).toBe(ZIEL_FELD);
   });
 
   it('kein Ereignis, wenn man stehen bleibt', () => {
-    expect(berechneZug(spielerMitFeld(17), undefined, 0).ereignis).toBeNull();
+    expect(berechneZug(spielerMitFeld(27), undefined, 0).ereignis).toBeNull();
   });
 });
 
@@ -154,7 +154,7 @@ describe('Spielablauf', () => {
     const s = neuesSpiel('ABCD');
     beitreten(s, 'p1', 't', 0);
     spielStarten(s, 0);
-    s.spieler.p1.feld = 18;
+    s.spieler.p1.feld = ZIEL_FELD - 2;
     const richtig = gezeigteFrage(s)!.richtig;
     antwortAnnehmen(s, 'p1', 't', 0, richtig, 100);
     frageAuswerten(s, 200);

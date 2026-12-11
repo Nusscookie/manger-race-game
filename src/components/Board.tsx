@@ -1,5 +1,5 @@
 /**
- * Das Spielbrett: ein geschwungener Weg von Nazareth zur Krippe mit 20 Feldern,
+ * Das Spielbrett: ein geschwungener Weg von Nazareth zur Krippe mit 35 Feldern,
  * einfachen Silhouetten und den Spielsteinen. Komplett selbst gezeichnet (SVG).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,8 +8,9 @@ import { EreignisSymbol, KrippeSymbol, LeuchtStern, SternGlanzDefs } from './Sym
 
 type P = [number, number];
 
-export const FELDER: P[] = [
-  [95, 770], // 0 Nazareth
+/** Stützpunkte des Weges (Nazareth → Wüste → Hügel → Hirtenfeld → Bethlehem → Stall). */
+const WEG: P[] = [
+  [95, 770], // Nazareth
   [205, 795],
   [318, 778],
   [430, 748],
@@ -29,22 +30,59 @@ export const FELDER: P[] = [
   [180, 250],
   [300, 215],
   [430, 225],
-  [575, 192], // 20 Krippe
+  [575, 192], // Krippe
 ];
+
+/** Ein Abschnitt des Weges als Bézierkurve (Catmull-Rom), wie er auch gezeichnet wird. */
+function abschnitt(pts: P[], i: number): [P, P, P, P] {
+  const p0 = pts[i - 1] ?? pts[i];
+  const p1 = pts[i];
+  const p2 = pts[i + 1];
+  const p3 = pts[i + 2] ?? p2;
+  return [p1, [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2];
+}
 
 function wegPfad(pts: P[]): string {
   let d = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
-    const c1: P = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2: P = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    const [, c1, c2, p2] = abschnitt(pts, i);
     d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0]} ${p2[1]}`;
   }
   return d;
 }
+
+/** Verteilt `anzahl` Punkte in gleichen Abständen auf dem gezeichneten Weg. */
+function gleichmaessig(pts: P[], anzahl: number): P[] {
+  const proben: P[] = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b, c, d] = abschnitt(pts, i);
+    for (let k = 1; k <= 40; k++) {
+      const t = k / 40;
+      const u = 1 - t;
+      const f = (j: 0 | 1) => u * u * u * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * c[j] + t * t * t * d[j];
+      proben.push([f(0), f(1)]);
+    }
+  }
+  const laenge = [0];
+  for (let i = 1; i < proben.length; i++) {
+    laenge.push(laenge[i - 1] + Math.hypot(proben[i][0] - proben[i - 1][0], proben[i][1] - proben[i - 1][1]));
+  }
+  const gesamt = laenge[laenge.length - 1];
+  const out: P[] = [];
+  let j = 1;
+  for (let n = 0; n < anzahl; n++) {
+    const ziel = (gesamt * n) / (anzahl - 1);
+    while (j < proben.length - 1 && laenge[j] < ziel) j++;
+    const anteil = (ziel - laenge[j - 1]) / (laenge[j] - laenge[j - 1] || 1);
+    const [x0, y0] = proben[j - 1];
+    const [x1, y1] = proben[j];
+    out.push([Math.round(x0 + (x1 - x0) * anteil), Math.round(y0 + (y1 - y0) * anteil)]);
+  }
+  return out;
+}
+
+/** Feld 0 (Nazareth) bis ZIEL_FELD (Krippe), gleichmäßig auf dem Weg verteilt. */
+export const FELDER: P[] = gleichmaessig(WEG, ZIEL_FELD + 1);
 
 /** Positionen in einer Sechseck-Spirale um die Feldmitte */
 function haufen(n: number, abstand: number): P[] {
@@ -148,7 +186,7 @@ function BoardInner({ figuren, zuege, animSchluessel, startVerzoegerung = 1400, 
     return () => timers.current.forEach((x) => window.clearTimeout(x));
   }, [animSchluessel, startVerzoegerung]);
 
-  const weg = useMemo(() => wegPfad(FELDER), []);
+  const weg = useMemo(() => wegPfad(WEG), []);
 
   // Figuren pro Feld gruppieren und im Haufen anordnen
   const positionen = useMemo(() => {
@@ -162,7 +200,8 @@ function BoardInner({ figuren, zuege, animSchluessel, startVerzoegerung = 1400, 
     const out: Record<string, { x: number; y: number; r: number }> = {};
     proFeld.forEach((liste, feld) => {
       const n = liste.length;
-      const r = n > 12 ? 14 : n > 6 ? 16 : 18;
+      // Felder liegen eng (35 Felder) – volle Felder bekommen kleinere Steine
+      const r = n > 12 ? 12.5 : n > 6 ? 14.5 : n > 3 ? 16.5 : 18;
       const offs = haufen(n, r * 1.9);
       const [cx, cy] = FELDER[Math.max(0, Math.min(ZIEL_FELD, feld))];
       liste.forEach((f, i) => {
@@ -199,8 +238,8 @@ function BoardInner({ figuren, zuege, animSchluessel, startVerzoegerung = 1400, 
         if (i === ZIEL_FELD) {
           return (
             <g key={i}>
-              <circle cx={x} cy={y} r="34" fill="#ecc15c" stroke="#fbeac0" strokeWidth="3" />
-              <g transform={`translate(${x} ${y})`}>
+              <circle cx={x} cy={y} r="31" fill="#ecc15c" stroke="#fbeac0" strokeWidth="3" />
+              <g transform={`translate(${x} ${y}) scale(0.92)`}>
                 <KrippeSymbol />
               </g>
             </g>
@@ -211,18 +250,18 @@ function BoardInner({ figuren, zuege, animSchluessel, startVerzoegerung = 1400, 
             <circle
               cx={x}
               cy={y}
-              r="24"
+              r="21"
               fill={ereignis ? '#1a2a5e' : '#111c45'}
               stroke="#f6d68a"
               strokeOpacity={ereignis ? 0.9 : 0.45}
               strokeWidth={ereignis ? 2.5 : 1.8}
             />
             {ereignis ? (
-              <g transform={`translate(${x} ${y})`}>
+              <g transform={`translate(${x} ${y}) scale(0.88)`}>
                 <EreignisSymbol art={ereignis} />
               </g>
             ) : (
-              <text x={x} y={y + 6} textAnchor="middle" fontSize="17" fontWeight="600" fill="#fbeac0" fillOpacity="0.75" fontFamily="Source Sans 3, sans-serif">
+              <text x={x} y={y + 5} textAnchor="middle" fontSize="15" fontWeight="600" fill="#fbeac0" fillOpacity="0.75" fontFamily="Source Sans 3, sans-serif">
                 {i}
               </text>
             )}
