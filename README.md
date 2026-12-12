@@ -202,6 +202,18 @@ nehmen sich gegenseitig nichts weg. Begrenzt ist nur, wie viel an einem Tag gesp
 teilt, ist egal (höchstens 35 Figuren pro Raum). Die Zahlen sind gerechnet, nicht unter Volllast
 getestet.
 
+**Lasttest (12.12.2026, echter Server):** 24 Klassen mit je 25 Handys gleichzeitig (624 Verbindungen),
+25 Fragen im Schnelltempo – alle Verbindungen standen, keine einzige Nachricht ging verloren, Fragen
+kamen im Median nach 29 ms auf den Handys an (99 % unter 0,1 s). Selbst ausprobieren:
+
+```bash
+cd worker
+node lasttest.mjs https://krippe-raum.….workers.dev --raeume 24 --spieler 25
+```
+
+Mit `--rangliste` trägt jeder Testraum ein Ergebnis als Klasse `test-01`, `test-02` … ein (danach unter
+`/rangliste/verwalten` wieder löschen), mit `--tempo echt` dauert der Test so lange wie ein echtes Spiel.
+
 Der **Gruppenmodus** (ein Handy pro 3–4 Personen) steht trotzdem als Vorschlag in der Lobby und in
 der Anleitung, weil er gut zur Besinnung passt: Man überlegt gemeinsam.
 
